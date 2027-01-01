@@ -3,6 +3,8 @@ import { Badge } from '../components/primitives';
 import { useTheme, type ThemePreference } from '../theme/ThemeProvider';
 import { BrandMark, Icon } from './icons';
 import { sections, sectionFromHash, sectionHref } from './sections';
+import { useServiceStatus } from '../features/workspace/useServiceStatus';
+import { Button } from '../components/primitives';
 
 function SectionArtwork() {
   return <svg className="section-art" viewBox="0 0 250 170" fill="none" aria-hidden="true">
@@ -26,6 +28,7 @@ export function AppShell() {
   const [hash, setHash] = useState(() => window.location.hash);
   const [menuOpen, setMenuOpen] = useState(false);
   const { preference, setPreference } = useTheme();
+  const { status, retry } = useServiceStatus();
   const heading = useRef<HTMLHeadingElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -84,7 +87,7 @@ export function AppShell() {
             <Icon name="chevron" className="context-chevron" />
           </summary>
           <div className="context-content">
-            <p>Venture selection will be available when a venture is configured.</p>
+            <p>Workspace context is not connected.</p>
             <a href={sectionHref('venture-space')} onClick={() => onNavigate(sectionHref('venture-space'))}>View Venture Space</a>
           </div>
         </details>
@@ -139,6 +142,15 @@ export function AppShell() {
           </div>
           <SectionArtwork />
         </section>
+        {section.id === 'venture-space' && <section className="panel stack" aria-labelledby="connection-title">
+          <h2 id="connection-title">Workspace connection</h2>
+          <p role="status" className="text-secondary">
+            {status === 'loading' ? 'Checking service availability…' :
+              status === 'ready' ? 'Database service is ready. Workspace access is not connected.' :
+                'The database service is unavailable. Check the backend connection and try again.'}
+          </p>
+          {status === 'unavailable' && <div><Button onClick={retry}>Retry connection</Button></div>}
+        </section>}
         <section className="planned-section" aria-labelledby="planned-title">
           <div className="section-heading"><div><p className="shell-label">Scope</p><h2 id="planned-title">Planned areas</h2></div></div>
           <div className="area-grid">

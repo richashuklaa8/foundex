@@ -9,6 +9,7 @@ import { ThemeProvider } from '../theme/ThemeProvider';
 let root: Root | undefined;
 
 function renderShell() {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
   const host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -18,6 +19,7 @@ function renderShell() {
 afterEach(() => {
   if (root) act(() => root!.unmount());
   root = undefined;
+  vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
 

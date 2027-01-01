@@ -59,7 +59,7 @@ export const sections: Section[] = [
   {
     id: 'venture-space', title: 'Venture Space', icon: 'venture',
     description: 'The home for your venture profile, resources and goals.',
-    introduction: 'Venture profiles will provide the shared context for the workspace. Venture creation and editing will arrive in a later milestone.',
+    introduction: 'Venture profiles provide shared workspace context. Venture creation and editing are unavailable until workspace access is connected.',
     related: 'command-centre',
     areas: [
       { title: 'Venture profile', description: 'Describe the product, problem, target customers and current stage.', icon: 'venture' },
