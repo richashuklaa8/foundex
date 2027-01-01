@@ -1,101 +1,192 @@
-# FOUNDEX — Product Requirements Document
+# FOUNDEX — Architecture Proposal
 
-**Tagline:** From idea to enterprise.  
-**Status:** Product definition — pre-implementation  
-**Version:** 0.3
+**Status:** Provisional — validate during repository audit  
+**Version:** 0.2
 
-## 1. Product vision
+## 1. Architecture goals
 
-FOUNDEX is an AI-powered Founder Operating System that helps people make better venture decisions and turn those decisions into verified progress. Its long-term journey is **Idea → Validation → Product → Launch → Operations → Growth**. Founders can enter at the stage they are actually in.
+- Keep the first release understandable and maintainable for a small team.
+- Support a React/TypeScript client and Python API.
+- Keep authentication, authorisation, business rules and AI credentials on the server.
+- Persist venture context and relationships reliably.
+- Make AI optional to core record-management workflows.
+- Avoid premature microservices and infrastructure complexity.
 
-FOUNDEX combines a visual venture workspace with one always-available AI business partner. Both share venture context. It must be more than a chatbot that gives startup advice or a dashboard that stores manually entered data.
+This is a proposal, not an instruction to scaffold the stack before M0. Codex must inspect the repository and report necessary changes first.
 
-## 2. Initial target-user hypothesis
+## 2. Proposed high-level architecture
 
-The first market hypothesis is solo software founders who already have a product or early version, but have fewer than ten paying customers and are unsure what to do next. This is a hypothesis to validate, not a proven market fact. The broader vision remains the long-term direction; the MVP should solve a narrow, recurring problem.
+```text
+Browser
+  |
+  v
+React + TypeScript + Vite
+  | HTTPS / JSON API
+  v
+FastAPI application
+  |-- Authentication and authorisation
+  |-- Venture and experiment domain services
+  |-- Evidence and decision services
+  |-- AI orchestration and context retrieval
+  |-- Audit/activity service
+  |
+  v
+PostgreSQL
+  |-- Venture-scoped records
+  |-- Experiments and revisions
+  |-- Evidence, assumptions and decisions
+  |-- Conversations and proposals
+```
 
-## 3. Core operating loop
+The initial deployment may run the API as one modular application rather than separate services.
 
-**Understand → Identify → Commit → Act → Verify → Adapt**
+## 3. Technology proposal
 
-Understand the venture and constraints; identify the most important uncertainty; commit to a measurable action; act; verify what happened; and adapt based on evidence.
+### Frontend
+- React
+- TypeScript
+- Vite
+- Consistent component and token system
+- Client-side routing
+- Typed API client and validated response handling
 
-A structured experiment (working concept: **Sealed Bet**) captures an action, audience, success metric, deadline and founder prediction before the outcome is known. Preserve the original commitment after the experiment starts.
+Choose additional libraries only after checking existing dependencies. Avoid overlapping state or UI libraries.
 
-## 4. Product principles
+### Backend
+- Python
+- FastAPI
+- Pydantic for request/response validation
+- Clearly defined service and data-access layers
+- Versioned API routes
 
-1. Evidence before confidence: distinguish sourced facts, user statements, assumptions and AI interpretations.
-2. Execution over advice: recommendations should become actions, decisions or experiments.
-3. Founder control: require approval before consequential external actions.
-4. Beginner-friendly explanations without hiding trade-offs.
-5. Bootstrapped by default: prefer practical low-cost approaches and disclose costs and free-tier limits.
-6. Persistent venture context across sessions.
-7. Honest progress: never invent metrics, customers, validation or completed work.
-8. Adaptive but predictable workspace; do not hide records or unexpectedly change navigation.
+### Database
+- PostgreSQL for durable relational data and venture isolation.
+- Select migration tooling after repository audit.
+- Add indexes based on real query patterns.
+- Do not introduce vector or graph databases in the MVP without a proven need.
 
-## 5. Primary navigation
+## 4. Suggested repository layout
 
-- **Command Centre:** current situation, priorities, active experiments and pending decisions.
-- **AI Partner:** Ask, Think and Action modes.
-- **Experiments:** create, track and evaluate tests.
-- **Intelligence:** evidence, assumptions, decisions, insights and contradictions.
-- **Venture Space:** profile, product, customers, resources, goals and documents.
-- **Settings:** account, workspace and AI preferences.
+```text
+foundex/
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   ├── features/
+│   │   ├── lib/
+│   │   ├── styles/
+│   │   └── types/
+│   ├── public/
+│   └── package.json
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── repositories/
+│   ├── tests/
+│   └── pyproject.toml
+├── docs/
+├── .env.example
+├── .gitignore
+└── README.md
+```
 
-## 6. Functional requirements
+This is a target proposal, not a requirement to create empty folders immediately. Prefer meaningful structure when implementation starts.
 
-### Onboarding
-Use conversational discovery plus a visual editable profile. Capture venture stage, problem, target customer, product, current challenge, skills, resources and constraints. Allow skipping and later editing. Distinguish user-provided facts from AI inferences and ask the founder to confirm the initial summary.
+## 5. Domain boundaries
 
-### Command Centre
-Show the active venture, stage, grounded situation summary, active experiments, pending decisions, recent evidence and a small number of explained priorities. Never show fabricated progress percentages, traction or business-health scores.
+Initial modular domains: identity and workspace access; venture profile and resources; experiments and revisions; evidence and intelligence records; conversations and AI action proposals; preferences and activity history.
 
-### AI Partner
-- **Ask:** explain, answer and retrieve venture context.
-- **Think:** compare options and challenge assumptions.
-- **Action:** prepare structured proposals for review.
+Keep domain logic separate from HTTP route handlers and model-provider code. Avoid circular dependencies.
 
-These are modes of one partner, not separate bots. Proposals include purpose, rationale, evidence, expected outcome, uncertainty and risks, with approve/edit/reject controls.
+## 6. Data model candidates
 
-### Experiments
-Support guided and manual creation. Capture title, assumption, action, audience, success metric, threshold, deadline, prediction, reasoning, evidence, actual result, interpretation and next action.
+| Entity | Responsibility |
+|---|---|
+| User | Authenticated account identity |
+| Workspace | Container for ventures |
+| WorkspaceMembership | Optional future collaboration/access model |
+| Venture | Venture identity, stage and owner workspace |
+| VentureProfile | Problem, customer, product and situation |
+| VentureResource | Skills, time, budget and constraints |
+| Experiment | Question, action, audience, metric and lifecycle |
+| ExperimentRevision | Auditable changes after commitment |
+| ExperimentPrediction | Original prediction and reasoning |
+| ExperimentResult | Observed outcome and interpretation |
+| Evidence | Source, provenance, date and verification |
+| Assumption | Belief being tested and current status |
+| Decision | Choice, rationale and supporting records |
+| Insight | Derived learning with provenance |
+| Conversation / Message | Venture-scoped AI interaction history |
+| ActionProposal | Proposed change awaiting founder decision |
+| ActivityRecord | Audit-friendly event history |
+| UserPreference | Theme, proactivity and explanation preferences |
 
-Lifecycle: **Draft → Committed → Active → Completed → Evaluated → Archived**.
+Use stable IDs, timestamps and explicit relationships. Every venture-scoped entity needs a clear ownership path. Review exact schema and constraints before migrations.
 
-Preserve the original commitment; record later changes as revisions or new experiments. Outcomes: successful, unsuccessful, inconclusive or incomplete.
+## 7. API boundary proposal
 
-### Intelligence
-Maintain evidence with provenance, date and verification status; assumptions and status; decisions and rationale; insights and contradictions. Separate raw evidence, AI interpretation and founder-confirmed conclusions.
+Illustrative route groups:
+- `/api/v1/auth`
+- `/api/v1/workspaces`
+- `/api/v1/ventures`
+- `/api/v1/ventures/{venture_id}/experiments`
+- `/api/v1/ventures/{venture_id}/evidence`
+- `/api/v1/ventures/{venture_id}/assumptions`
+- `/api/v1/ventures/{venture_id}/decisions`
+- `/api/v1/ventures/{venture_id}/conversations`
+- `/api/v1/action-proposals`
+- `/api/v1/preferences`
 
-### Venture Space
-Provide overview, product, customers, resources, goals, documents and settings. Support multiple ventures with isolated records and context.
+Define schemas, pagination, error format and authorisation rules before implementation. Never trust a client-supplied venture ID without checking access.
 
-## 7. MVP scope
+## 8. AI orchestration
 
-**In scope:** account/workspace foundation; venture creation and profile; hybrid onboarding; grounded Command Centre; AI Partner with Ask/Think/Action proposal patterns; guided/manual experiments; lifecycle and commitment preservation; basic evidence, assumptions and decisions; preferences and themes; useful non-AI states.
+Keep AI calls on the backend. A central orchestration service should:
+1. Authenticate the user and resolve the selected venture.
+2. Retrieve only authorised, relevant venture context.
+3. Assemble a bounded prompt/context package.
+4. Call a provider through a replaceable adapter.
+5. Validate structured output.
+6. Return an answer or action proposal with provenance and uncertainty.
+7. Persist the interaction and approved changes where appropriate.
 
-**Deferred:** autonomous coding agent and repository write access; automatic outreach, publishing, payments or purchases; complex multi-agent orchestration; advanced predictive analytics; full CRM/accounting/legal workflows; claims of product-market fit inferred from weak signals.
+Add timeouts, safe retries, rate limits, usage/cost tracking and provider error handling. Do not let model output directly execute privileged operations.
 
-## 8. Bootstrapped founder support
+## 9. Security and privacy
 
-Prefer free/open-source tools and low-cost validation. Explain unavoidable costs, free-tier limits and scaling costs. Avoid spending before evidence supports it. Never promise that a business can be started or scaled at zero cost or that revenue is guaranteed.
+- Enforce access control server-side on every venture-scoped request.
+- Test cross-venture and cross-user access denial.
+- Keep provider keys and session secrets on the server.
+- Use secure authentication/session practices for the chosen deployment.
+- Validate input and output; protect against prompt injection in retrieved material.
+- Apply rate limiting and abuse controls.
+- Record consequential changes and approvals.
+- Define retention, export and deletion before external beta.
+- Never commit real environment files or credentials.
 
-## 9. Validation
+## 10. Testing strategy
 
-Interview and observe founders outside the builder's immediate circle. Test problem frequency, current alternatives, whether the workflow changes decisions, whether users complete and revisit experiments, and whether they show willingness to pay. Numerical go/no-go thresholds are hypotheses, not universal rules.
+- Backend unit tests for domain rules and validation.
+- API tests for authentication, permissions and errors.
+- Integration tests for database relationships and venture isolation.
+- Frontend component and interaction tests.
+- End-to-end tests for onboarding, experiment lifecycle and evaluation.
+- AI tests with deterministic mocks for schema validation, context isolation and failures.
+- Build, lint and type checks in continuous integration.
 
-## 10. Trust, privacy and safety
+## 11. Deployment and operations
 
-Isolate venture data by authenticated user/workspace. Protect secrets and never commit API keys. Require approval before external, irreversible, financial or public actions. Keep an audit trail. Design data export and deletion. Do not present AI output as legal, tax, investment or professional advice.
+Deployment provider and topology remain undecided. Before choosing, document free-tier and usage limits, database persistence and backup options, environment-variable management, build/release process, logs and monitoring, expected AI costs, and data-region/privacy implications.
 
-## 11. Open questions
+A free tier is not a guarantee of permanently free operation. Do not commit to a provider until requirements and limits are checked.
 
-- Which experiment types matter most?
-- What evidence can be verified in v1?
-- Which model/provider balances quality and cost?
-- What persistence and collaboration model is necessary?
-- Which privacy and retention controls are needed before external beta?
+## 12. Decisions intentionally deferred
 
-## 12. Release principle
+Authentication provider and session strategy; ORM and migration tooling; AI provider/model; hosting provider; background jobs; search/vector retrieval; collaboration permissions; billing/subscriptions.
 
-Build the smallest complete loop that helps a founder make one better decision, take one measurable action and learn from its real outcome. Expand only when user evidence justifies it.
+Decide these through the M0 repository audit and focused technical evaluation. Do not add infrastructure without a concrete MVP need.
