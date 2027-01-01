@@ -1,5 +1,3 @@
-# foundex
-AI-powered Founder Operating System
 # FOUNDEX
 
 ### From idea to enterprise.
