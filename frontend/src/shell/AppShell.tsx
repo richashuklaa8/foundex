@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Badge } from '../components/primitives';
+import { Badge, Button } from '../components/primitives';
 import { useTheme, type ThemePreference } from '../theme/ThemeProvider';
 import { BrandMark, Icon } from './icons';
 import { sections, sectionFromHash, sectionHref } from './sections';
 import { useServiceStatus } from '../features/workspace/useServiceStatus';
-import { Button } from '../components/primitives';
+import { useWorkspace } from '../features/workspace/WorkspaceProvider';
+import type { CommandCentreRepository } from '../features/command-centre/repository';
+import { CommandCentrePage } from '../features/command-centre/CommandCentrePage';
 
 function SectionArtwork() {
   return <svg className="section-art" viewBox="0 0 250 170" fill="none" aria-hidden="true">
@@ -24,11 +26,16 @@ function SectionArtwork() {
   </svg>;
 }
 
-export function AppShell() {
+export function AppShell({ commandCentreRepository, isDemoMode, isApiUnavailable }: {
+  commandCentreRepository: CommandCentreRepository;
+  isDemoMode: boolean;
+  isApiUnavailable: boolean;
+}) {
   const [hash, setHash] = useState(() => window.location.hash);
   const [menuOpen, setMenuOpen] = useState(false);
   const { preference, setPreference } = useTheme();
   const { status, retry } = useServiceStatus();
+  const workspace = useWorkspace();
   const heading = useRef<HTMLHeadingElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -83,11 +90,31 @@ export function AppShell() {
         <details className="context-details">
           <summary>
             <span className="context-icon"><Icon name="workspace" /></span>
-            <span className="context-copy"><span className="shell-label">Workspace</span><strong>No venture selected</strong></span>
+            <span className="context-copy"><span className="shell-label">Workspace</span>
+              <strong>{workspace.selectedWorkspace?.name ?? (workspace.status === 'loading' ? 'Loading workspace…' : 'No workspace selected')}</strong>
+            </span>
             <Icon name="chevron" className="context-chevron" />
           </summary>
           <div className="context-content">
-            <p>Workspace context is not connected.</p>
+            {isApiUnavailable && workspace.status === 'error' && <p role="status">
+              The authenticated workspace and Command Centre APIs are not connected in this preview. No venture data has been loaded.
+            </p>}
+            {!isApiUnavailable && workspace.status === 'error' && <p role="alert">{workspace.error ?? 'Workspace data is unavailable.'}</p>}
+            {workspace.status === 'loading' && <p role="status">Loading workspaces and ventures…</p>}
+            {workspace.status === 'empty' && <p>No workspace or venture is available.</p>}
+            {workspace.workspaces.length > 0 && <label className="field">Workspace
+              <select className="control" aria-label="Select workspace" value={workspace.selectedWorkspace?.id ?? ''}
+                onChange={(event) => workspace.selectWorkspace(event.target.value)}>
+                {workspace.workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>}
+            {workspace.selectedWorkspace && workspace.ventures.length > 0 && <label className="field">Venture
+              <select className="control" aria-label="Select venture" value={workspace.selectedVenture?.id ?? ''}
+                onChange={(event) => workspace.selectVenture(event.target.value)}>
+                {workspace.ventures.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>}
+            {!isApiUnavailable && workspace.status === 'error' && <Button onClick={workspace.reload}>Retry workspace loading</Button>}
             <a href={sectionHref('venture-space')} onClick={() => onNavigate(sectionHref('venture-space'))}>View Venture Space</a>
           </div>
         </details>
@@ -109,7 +136,9 @@ export function AppShell() {
         </button>
         <span className="header-context-icon"><Icon name="workspace" /></span>
         <span className="mobile-brand"><BrandMark /><span className="sr-only">FOUNDEX</span></span>
-        <div><p className="shell-label">Workspace</p><p className="header-context-name">No venture selected</p></div>
+        <div><p className="shell-label">{workspace.selectedWorkspace?.name ?? 'Workspace'}</p>
+          <p className="header-context-name">{workspace.selectedVenture?.name ?? (workspace.status === 'loading' ? 'Loading venture…' : 'No venture selected')}</p>
+        </div>
       </div>
       <div className="header-tools">
         <label className="theme-control"><Icon name="sun" /><span className="theme-label">Theme</span>
@@ -124,7 +153,16 @@ export function AppShell() {
       </div>
     </header>
     <main id="main-content" className="shell-main" tabIndex={-1}>
-      {section ? <div className="page-content">
+      {section?.id === 'command-centre' ? <CommandCentrePage
+        repository={commandCentreRepository}
+        workspaceId={workspace.selectedWorkspace?.id}
+        ventureId={workspace.selectedVenture?.id}
+        workspaceStatus={workspace.status}
+        workspaceError={workspace.error}
+        onRetryWorkspace={workspace.reload}
+        isDemoMode={isDemoMode}
+        isApiUnavailable={isApiUnavailable}
+      /> : section ? <div className="page-content">
         <header className="page-heading">
           <div className="heading-copy">
             <p className="page-eyebrow"><span className="eyebrow-line" />Workspace / {section.title}</p>
@@ -137,7 +175,7 @@ export function AppShell() {
         <section className="foundation-feature" aria-labelledby="foundation-title">
           <div className="feature-copy">
             <Badge accent>Section foundation</Badge>
-            <h2 id="foundation-title">{section.id === 'command-centre' ? 'Your command overview' : `${section.title} overview`}</h2>
+            <h2 id="foundation-title">{section.title} overview</h2>
             <p>{section.introduction}</p>
           </div>
           <SectionArtwork />
